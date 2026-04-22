@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTP Auth — Panel de Administración</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body class="dashboard-body">
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       BARRA DE NAVEGACIÓN
+  ════════════════════════════════════════════════════════════════════ -->
+  <nav class="navbar">
+    <div class="navbar-brand">🔐 OTP Admin</div>
+    <div class="navbar-info">
+      <span>Sesión: <strong id="nav-email">—</strong></span>
+      <button class="btn btn-sm btn-danger" id="btn-logout">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       CONTENIDO PRINCIPAL
+  ════════════════════════════════════════════════════════════════════ -->
+  <main class="dashboard-main">
+
+    <!-- Banner de bienvenida -->
+    <div class="welcome-banner" id="welcome-banner">
+      <h2>Bienvenido, <span id="welcome-nombre">—</span> 👋</h2>
+      <p>Autenticado correctamente mediante OTP. Gestiona los usuarios desde este panel.</p>
+    </div>
+
+    <!-- ─── Sección CRUD ──────────────────────────────────────────── -->
+    <section class="crud-section">
+      <div class="section-header">
+        <h3>Gestión de Usuarios</h3>
+        <button class="btn btn-primary btn-sm" id="btn-nuevo-usuario">
+          + Nuevo usuario
+        </button>
+      </div>
+
+      <!-- Formulario de creación / edición (oculto por defecto) -->
+      <div class="form-card hidden" id="form-usuario-card">
+        <h4 id="form-usuario-titulo">Crear nuevo usuario</h4>
+        <form id="form-usuario" novalidate>
+          <!-- ID oculto para edición -->
+          <input type="hidden" id="usuario-id" value="" />
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="usuario-nombre" class="form-label">Nombre completo</label>
+              <input
+                type="text"
+                id="usuario-nombre"
+                class="form-input"
+                placeholder="Ej: María García"
+                required
+              />
+              <span class="form-error" id="error-nombre"></span>
+            </div>
+            <div class="form-group">
+              <label for="usuario-email" class="form-label">Correo electrónico</label>
+              <input
+                type="email"
+                id="usuario-email"
+                class="form-input"
+                placeholder="usuario@ejemplo.com"
+                required
+              />
+              <span class="form-error" id="error-usuario-email"></span>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btn-guardar-usuario">
+              Guardar
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-cancelar-usuario">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Mensaje de estado del CRUD -->
+      <div class="alert hidden" id="alert-crud"></div>
+
+      <!-- Tabla de usuarios -->
+      <div class="table-wrapper">
+        <table class="data-table" id="tabla-usuarios">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nombre</th>
+              <th>Correo</th>
+              <th>Verificado</th>
+              <th>Registrado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-usuarios">
+            <!-- Las filas se generan dinámicamente con JavaScript -->
+            <tr>
+              <td colspan="6" class="table-empty">Cargando usuarios...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación -->
+      <div class="pagination" id="paginacion">
+        <button class="btn btn-sm btn-secondary" id="btn-prev" disabled>← Anterior</button>
+        <span id="pagina-info">Página 1</span>
+        <button class="btn btn-sm btn-secondary" id="btn-next">Siguiente →</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       MODAL DE CONFIRMACIÓN DE ELIMINACIÓN
+  ════════════════════════════════════════════════════════════════════ -->
+  <div class="modal-overlay hidden" id="modal-eliminar">
+    <div class="modal-card">
+      <h4>¿Eliminar usuario?</h4>
+      <p>Esta acción es irreversible. El usuario con ID <strong id="modal-usuario-id"></strong> será eliminado permanentemente.</p>
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="btn-confirmar-eliminar">Eliminar</button>
+        <button class="btn btn-secondary" id="btn-cancelar-eliminar">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

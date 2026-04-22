@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTP Auth — Iniciar Sesión</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       VISTA: Formulario de correo electrónico
+       El input tiene id="email" para ser capturado con getElementById
+  ════════════════════════════════════════════════════════════════════ -->
+  <div class="auth-container" id="step-email">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="logo-icon">🔐</div>
+        <h1 class="auth-title">Verificación OTP</h1>
+        <p class="auth-subtitle">Ingresa tu correo para recibir el código de acceso</p>
+      </div>
+
+      <form id="form-email" novalidate>
+        <div class="form-group">
+          <label for="email" class="form-label">Correo electrónico</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            class="form-input"
+            placeholder="usuario@ejemplo.com"
+            autocomplete="email"
+            required
+          />
+          <!-- Mensaje de error capturado por DOM -->
+          <span class="form-error" id="error-email"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="btn-send-otp">
+          <span id="btn-send-text">Enviar código OTP</span>
+          <span id="btn-send-spinner" class="spinner hidden"></span>
+        </button>
+      </form>
+
+      <!-- Mensaje de estado (éxito / error) -->
+      <div class="alert hidden" id="alert-email"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       VISTA: Formulario de verificación OTP
+       El input tiene id="otp" para ser capturado con getElementById
+  ════════════════════════════════════════════════════════════════════ -->
+  <div class="auth-container hidden" id="step-otp">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="logo-icon">📧</div>
+        <h1 class="auth-title">Ingresa tu código</h1>
+        <p class="auth-subtitle">
+          Enviamos un código de 6 dígitos a
+          <strong id="otp-email-display"></strong>
+        </p>
+      </div>
+
+      <form id="form-otp" novalidate>
+        <div class="form-group">
+          <label for="otp" class="form-label">Código OTP</label>
+          <input
+            type="text"
+            id="otp"
+            name="otp"
+            class="form-input otp-input"
+            placeholder="000000"
+            maxlength="6"
+            inputmode="numeric"
+            pattern="[0-9]{6}"
+            autocomplete="one-time-code"
+            required
+          />
+          <span class="form-error" id="error-otp"></span>
+        </div>
+
+        <!-- Temporizador de expiración -->
+        <div class="otp-timer" id="otp-timer">
+          Expira en: <span id="timer-display">05:00</span>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="btn-verify-otp">
+          <span id="btn-verify-text">Verificar código</span>
+          <span id="btn-verify-spinner" class="spinner hidden"></span>
+        </button>
+
+        <button type="button" class="btn btn-secondary" id="btn-resend">
+          Reenviar código
+        </button>
+      </form>
+
+      <div class="alert hidden" id="alert-otp"></div>
+
+      <!-- Enlace para cambiar el correo -->
+      <p class="auth-footer">
+        <a href="#" id="btn-change-email">← Cambiar correo</a>
+      </p>
+    </div>
+  </div>
+
+  <script src="/static/js/auth.js"></script>
+</body>
+</html>
