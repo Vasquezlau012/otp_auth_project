@@ -52,7 +52,6 @@ export default function OTPAuthPage() {
       setSuccess(`✅ ${result.mensaje}`);
       if (result.otp_codigo) {
         console.log(`[DEMO] OTP: ${result.otp_codigo}`);
-        setSuccess(`✅ ${result.mensaje}\n[DEMO] Código: ${result.otp_codigo}`);
       }
 
       setTimeout(() => {
