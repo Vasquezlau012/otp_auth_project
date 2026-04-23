@@ -1,27 +1,26 @@
 """
-email_service.py — Servicio de envío de correos mediante SendGrid.
+email_service.py — Servicio de envío de correos mediante SMTP con Gmail.
 
-SendGrid es un servicio profesional y confiable para envío de correos.
-Para desarrollo, usamos el modo de demostración que captura los correos.
+Utiliza credenciales de Gmail con Contraseña de Aplicación para enviar
+correos OTP de forma segura.
 """
 
 import os
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail, Email, To, Content
+import smtplib
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 
-# Clave API de SendGrid (usando una clave de prueba)
-SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY", "SG.test_key_for_development_only")
+# Credenciales de Gmail
+GMAIL_USER = os.getenv("GMAIL_USER", "mendozajaider2003@gmail.com")
+GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD", "htuq veze pdtt ntgv")
 
 # Email desde el cual se enviarán los OTP
-FROM_EMAIL = os.getenv("FROM_EMAIL", "noreply@otpauth.com")
-
-# Modo de demostración: si es True, imprime el OTP en consola en lugar de enviarlo
-DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
+FROM_EMAIL = os.getenv("FROM_EMAIL", GMAIL_USER)
 
 
 def send_otp_email(destinatario: str, otp_code: str) -> bool:
     """
-    Envía un correo con el código OTP al destinatario indicado usando SendGrid.
+    Envía un correo con el código OTP al destinatario indicado usando Gmail SMTP.
 
     Parámetros
     ----------
@@ -32,18 +31,21 @@ def send_otp_email(destinatario: str, otp_code: str) -> bool:
     -------
     bool — True si el envío fue exitoso, False en caso contrario.
     """
-    
-    # En modo demostración, solo imprime el OTP
-    if DEMO_MODE:
-        print(f"\n{'='*60}")
-        print(f"[DEMO MODE] OTP para {destinatario}")
-        print(f"Código OTP: {otp_code}")
-        print(f"Válido por: 5 minutos")
-        print(f"{'='*60}\n")
-        return True
-
     try:
-        # Cuerpo en HTML
+        # Construir el mensaje MIME con partes HTML y texto plano
+        mensaje = MIMEMultipart("alternative")
+        mensaje["Subject"] = "Tu código de verificación OTP"
+        mensaje["From"] = FROM_EMAIL
+        mensaje["To"] = destinatario
+
+        # Cuerpo en texto plano (fallback)
+        cuerpo_texto = (
+            f"Tu código de verificación es: {otp_code}\n"
+            f"Este código expira en 5 minutos.\n"
+            f"Si no solicitaste este código, ignora este mensaje."
+        )
+
+        # Cuerpo en HTML con estilos inline
         cuerpo_html = f"""
         <!DOCTYPE html>
         <html lang="es">
@@ -66,24 +68,26 @@ def send_otp_email(destinatario: str, otp_code: str) -> bool:
         </html>
         """
 
-        # Crear el mensaje
-        mensaje = Mail(
-            from_email=Email(FROM_EMAIL, "OTP Auth System"),
-            to_emails=To(destinatario),
-            subject="Tu código de verificación OTP",
-            html_content=Content("text/html", cuerpo_html)
-        )
+        mensaje.attach(MIMEText(cuerpo_texto, "plain", "utf-8"))
+        mensaje.attach(MIMEText(cuerpo_html, "html", "utf-8"))
 
-        # Enviar mediante SendGrid
-        sg = SendGridAPIClient(SENDGRID_API_KEY)
-        response = sg.send(mensaje)
+        # Conexión TLS al servidor SMTP de Gmail
+        with smtplib.SMTP("smtp.gmail.com", 587) as servidor:
+            servidor.ehlo()
+            servidor.starttls()
+            servidor.ehlo()
+            servidor.login(GMAIL_USER, GMAIL_APP_PASSWORD)
+            servidor.sendmail(FROM_EMAIL, destinatario, mensaje.as_string())
 
-        print(f"[EMAIL OK] OTP enviado a {destinatario} (SendGrid)")
+        print(f"[EMAIL OK] OTP enviado a {destinatario} (Gmail SMTP)")
         return True
 
+    except smtplib.SMTPAuthenticationError as e:
+        print(f"[EMAIL ERROR] Autenticación fallida: {e}")
+        return False
+    except smtplib.SMTPException as exc:
+        print(f"[EMAIL ERROR] Error SMTP: {exc}")
+        return False
     except Exception as exc:
-        print(f"[EMAIL ERROR] Error al enviar correo: {exc}")
-        # En caso de error, intentar modo demostración
-        print(f"\n[FALLBACK] Mostrando OTP en consola:")
-        print(f"Código OTP: {otp_code}")
+        print(f"[EMAIL ERROR] Error inesperado: {exc}")
         return False
