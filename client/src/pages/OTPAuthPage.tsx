@@ -3,33 +3,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
-
-interface OTPResponse {
-  mensaje: string;
-  otp_id: number;
-  otp_codigo?: string;
-}
-
-interface VerifyResponse {
-  mensaje: string;
-  token: string;
-  usuario: {
-    id: number;
-    email: string;
-    nombre: string;
-    verificado: boolean;
-  };
-}
+import { trpc } from "@/lib/trpc";
 
 export default function OTPAuthPage() {
   const [step, setStep] = useState<"email" | "otp">("email");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [timeLeft, setTimeLeft] = useState(300); // 5 minutos
   const [user, setUser] = useState<any>(null);
+
+  // tRPC mutations
+  const sendOtpMutation = trpc.auth.sendOtp.useMutation();
+  const verifyOtpMutation = trpc.auth.verifyOtp.useMutation();
 
   // Temporizador para OTP
   useEffect(() => {
@@ -58,25 +45,14 @@ export default function OTPAuthPage() {
     e.preventDefault();
     setError("");
     setSuccess("");
-    setLoading(true);
 
     try {
-      const response = await fetch("/auth/send-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-
-      const data: OTPResponse = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.mensaje || "Error al enviar OTP");
-      }
-
-      setSuccess(`✅ ${data.mensaje}`);
-      if (data.otp_codigo) {
-        console.log(`[DEMO] OTP: ${data.otp_codigo}`);
-        setSuccess(`✅ ${data.mensaje}\n[DEMO] Código: ${data.otp_codigo}`);
+      const result = await sendOtpMutation.mutateAsync({ email });
+      
+      setSuccess(`✅ ${result.mensaje}`);
+      if (result.otp_codigo) {
+        console.log(`[DEMO] OTP: ${result.otp_codigo}`);
+        setSuccess(`✅ ${result.mensaje}\n[DEMO] Código: ${result.otp_codigo}`);
       }
 
       setTimeout(() => {
@@ -85,8 +61,6 @@ export default function OTPAuthPage() {
       }, 1000);
     } catch (err: any) {
       setError(err.message || "Error al enviar el código");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -94,25 +68,14 @@ export default function OTPAuthPage() {
     e.preventDefault();
     setError("");
     setSuccess("");
-    setLoading(true);
 
     try {
-      const response = await fetch("/auth/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp }),
-      });
-
-      const data: VerifyResponse = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.mensaje || "Código OTP incorrecto");
-      }
-
-      localStorage.setItem("sessionToken", data.token);
-      localStorage.setItem("user", JSON.stringify(data.usuario));
-      setUser(data.usuario);
-      setSuccess(`✅ ${data.mensaje}`);
+      const result = await verifyOtpMutation.mutateAsync({ email, otp });
+      
+      localStorage.setItem("sessionToken", result.token);
+      localStorage.setItem("user", JSON.stringify(result.usuario));
+      setUser(result.usuario);
+      setSuccess(`✅ ${result.mensaje}`);
 
       setTimeout(() => {
         window.location.href = "/dashboard";
@@ -120,38 +83,21 @@ export default function OTPAuthPage() {
     } catch (err: any) {
       setError(err.message || "Error al verificar el código");
       setOtp("");
-    } finally {
-      setLoading(false);
     }
   };
 
   const handleResendOTP = async () => {
     setError("");
-    setLoading(true);
-
     try {
-      const response = await fetch("/auth/send-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-
-      const data: OTPResponse = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.mensaje || "Error al reenviar OTP");
-      }
-
+      const result = await sendOtpMutation.mutateAsync({ email });
       setSuccess("✅ Código reenviado a tu correo");
       setOtp("");
       setTimeLeft(300);
-      if (data.otp_codigo) {
-        console.log(`[DEMO] OTP: ${data.otp_codigo}`);
+      if (result.otp_codigo) {
+        console.log(`[DEMO] OTP: ${result.otp_codigo}`);
       }
     } catch (err: any) {
       setError(err.message || "Error al reenviar el código");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -184,17 +130,17 @@ export default function OTPAuthPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="usuario@ejemplo.com"
                     required
-                    disabled={loading}
+                    disabled={sendOtpMutation.isPending}
                     className="w-full"
                   />
                 </div>
 
                 <Button
                   type="submit"
-                  disabled={loading || !email}
+                  disabled={sendOtpMutation.isPending || !email}
                   className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
                 >
-                  {loading ? (
+                  {sendOtpMutation.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       Enviando...
@@ -245,7 +191,7 @@ export default function OTPAuthPage() {
                     maxLength={6}
                     pattern="[0-9]{6}"
                     required
-                    disabled={loading || timeLeft === 0}
+                    disabled={verifyOtpMutation.isPending || timeLeft === 0}
                     className="w-full text-center text-2xl tracking-widest font-mono"
                   />
                 </div>
@@ -256,10 +202,10 @@ export default function OTPAuthPage() {
 
                 <Button
                   type="submit"
-                  disabled={loading || otp.length !== 6 || timeLeft === 0}
+                  disabled={verifyOtpMutation.isPending || otp.length !== 6 || timeLeft === 0}
                   className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
                 >
-                  {loading ? (
+                  {verifyOtpMutation.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       Verificando...
@@ -272,7 +218,7 @@ export default function OTPAuthPage() {
                 <Button
                   type="button"
                   onClick={handleResendOTP}
-                  disabled={loading}
+                  disabled={sendOtpMutation.isPending}
                   variant="outline"
                   className="w-full"
                 >
