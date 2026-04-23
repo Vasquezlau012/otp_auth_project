@@ -9,6 +9,7 @@ El token de sesión es un UUID almacenado en un diccionario en memoria
 (suficiente para demostración; en producción usar Redis o JWT).
 """
 
+import os
 import re
 import uuid
 from datetime import datetime, timedelta
@@ -30,6 +31,9 @@ sesiones_activas: dict[str, dict] = {}
 SESSION_DURATION_MINUTES = 30
 
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
+
+# Modo de demostración: mostrar el OTP en la respuesta
+DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
 
 
 # ─── Schemas Pydantic ───────────────────────────────────────────────────────────
@@ -70,7 +74,9 @@ class VerificacionOTP(BaseModel):
 async def send_otp(solicitud: SolicitudOTP, db: Session = Depends(get_db)):
     """
     Genera un OTP de 6 dígitos, lo guarda en la BD con ID único y
-    lo envía al correo indicado mediante SMTP Gmail.
+    lo envía al correo indicado mediante SendGrid.
+    
+    En modo DEMO, también retorna el código en la respuesta.
     """
     # Crear el OTP en la base de datos (invalida OTPs previos del mismo email)
     otp_obj = crear_otp(db, solicitud.email)
@@ -84,10 +90,17 @@ async def send_otp(solicitud: SolicitudOTP, db: Session = Depends(get_db)):
             detail="No se pudo enviar el correo. Verifica las credenciales SMTP.",
         )
 
-    return {
+    respuesta = {
         "mensaje": f"OTP enviado a {solicitud.email}. Válido por 5 minutos.",
         "otp_id": otp_obj.id,  # ID único del OTP en la BD
     }
+    
+    # En modo demostración, incluir el código en la respuesta
+    if DEMO_MODE:
+        respuesta["otp_codigo"] = otp_obj.codigo
+        respuesta["nota"] = "⚠️ MODO DEMOSTRACIÓN: El código está visible aquí solo para pruebas"
+
+    return respuesta
 
 
 @router.post("/verify-otp", summary="Verificar OTP e iniciar sesión")
