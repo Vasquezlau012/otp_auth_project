@@ -8,6 +8,13 @@
       "when": 1776904359334,
       "tag": "0000_unknown_bulldozer",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1776905361335,
+      "tag": "0001_right_black_bird",
+      "breakpoints": true
     }
   ]
 }

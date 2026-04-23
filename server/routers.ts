@@ -1,10 +1,12 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
 import crypto from "crypto";
 import { sendOtpEmail, verifySmtpConnection } from "./services/emailService";
+import { StudentController } from "./controllers/student_controller";
+import { StudentInputSchema, StudentResponseSchema } from "./models/students/student_model";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -82,6 +84,37 @@ export const appRouter = router({
       const isConnected = await verifySmtpConnection();
       return { smtp: isConnected ? "OK" : "ERROR" };
     }),
+  }),
+
+  // Estudiantes - Rutas protegidas con autenticación OTP
+  students: router({
+    list: protectedProcedure.query(async () => {
+      return StudentController.getAll();
+    }),
+
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return StudentController.getById(input.id);
+      }),
+
+    create: protectedProcedure
+      .input(StudentInputSchema)
+      .mutation(async ({ input }) => {
+        return StudentController.create(input);
+      }),
+
+    update: protectedProcedure
+      .input(z.object({ id: z.number(), data: StudentInputSchema.partial() }))
+      .mutation(async ({ input }) => {
+        return StudentController.update(input.id, input.data);
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        return StudentController.delete(input.id);
+      }),
   }),
 
   // TODO: add feature routers here
