@@ -1,6 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
+import Home from "@/pages/Home";
 import OTPAuthPage from "@/pages/OTPAuthPage";
 import StudentsPage from "@/pages/StudentsPage";
 import { Route, Switch } from "wouter";
@@ -11,7 +12,7 @@ function Router() {
   // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
-      <Route path={"/"} component={OTPAuthPage} />
+      <Route path={"/"} component={Home} />
       <Route path={"/otp"} component={OTPAuthPage} />
       <Route path={"/students"} component={StudentsPage} />
       <Route path={"/404"} component={NotFound} />
