@@ -78,7 +78,7 @@ export default function OTPAuthPage() {
       setSuccess(`✅ ${result.mensaje}`);
 
       setTimeout(() => {
-        window.location.href = "/dashboard";
+        window.location.href = "/students";
       }, 1500);
     } catch (err: any) {
       setError(err.message || "Error al verificar el código");
