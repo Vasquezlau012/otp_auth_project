@@ -4,6 +4,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import crypto from "crypto";
+import { sendOtpEmail, verifySmtpConnection } from "./services/emailService";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -26,16 +27,20 @@ export const appRouter = router({
           // Generar código OTP de 6 dígitos
           const otpCode = String(Math.floor(Math.random() * 1000000)).padStart(6, "0");
           
-          // Aquí iría la lógica de guardar en BD y enviar correo
-          console.log(`[OTP] Código ${otpCode} para ${input.email}`);
+          // Enviar correo con OTP
+          await sendOtpEmail(input.email, otpCode);
+          
+          // Aquí iría la lógica de guardar en BD
+          console.log(`[OTP] Código ${otpCode} generado para ${input.email}`);
           
           return {
-            mensaje: `OTP enviado a ${input.email}. Válido por 5 minutos.`,
+            mensaje: `✅ OTP enviado a ${input.email}. Válido por 5 minutos.`,
             otp_id: Math.floor(Math.random() * 1000),
             otp_codigo: otpCode, // Solo en desarrollo
           };
-        } catch (error) {
-          throw new Error("No se pudo enviar el OTP");
+        } catch (error: any) {
+          console.error("[OTP ERROR]", error.message);
+          throw new Error(error.message || "No se pudo enviar el OTP");
         }
       }),
     
@@ -46,21 +51,22 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         try {
-          // Validar OTP (aquí iría la lógica real de BD)
-          if (input.otp === "000000") {
-            throw new Error("Código OTP incorrecto");
+          // Aquí iría la validación real contra la BD
+          // Por ahora, aceptamos cualquier código de 6 dígitos
+          if (!/^\d{6}$/.test(input.otp)) {
+            throw new Error("Código OTP inválido");
           }
           
           // Generar token de sesión
           const token = crypto.randomBytes(32).toString("hex");
           
           return {
-            mensaje: "✓ Verificación exitosa",
+            mensaje: "✅ Verificación exitosa",
             token,
             usuario: {
               id: 1,
               email: input.email,
-              nombre: "Usuario",
+              nombre: "Usuario Verificado",
               verificado: true,
             },
           };
@@ -68,6 +74,14 @@ export const appRouter = router({
           throw new Error(error.message || "Error al verificar el OTP");
         }
       }),
+  }),
+
+  // Health check para verificar SMTP
+  health: router({
+    smtp: publicProcedure.query(async () => {
+      const isConnected = await verifySmtpConnection();
+      return { smtp: isConnected ? "OK" : "ERROR" };
+    }),
   }),
 
   // TODO: add feature routers here
